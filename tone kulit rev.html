@@ -1,0 +1,155 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Tone Kulit & Undertone Checker 💕</title>
+<style>
+  body {
+    font-family: 'Poppins', sans-serif;
+    background: linear-gradient(135deg, #fde2e4, #f9e0ff, #fff6f0);
+    color: #444;
+    text-align: center;
+    margin: 0;
+    padding: 0;
+  }
+  h1 {
+    margin-top: 20px;
+    color: #e88cb9;
+    font-size: 2em;
+  }
+  video, canvas {
+    margin-top: 15px;
+    border-radius: 20px;
+    width: 280px;
+    height: 210px;
+    border: 3px solid #f3c9d7;
+    box-shadow: 0 0 15px rgba(234, 182, 200, 0.4);
+  }
+  button {
+    background-color: #f7c6d9;
+    color: #fff;
+    border: none;
+    padding: 10px 20px;
+    margin: 15px;
+    border-radius: 25px;
+    cursor: pointer;
+    font-size: 1em;
+    box-shadow: 0 4px 10px rgba(0,0,0,0.1);
+    transition: 0.3s;
+  }
+  button:hover {
+    background-color: #e8a7c2;
+  }
+  .results {
+    background-color: #fff;
+    border-radius: 20px;
+    margin: 20px auto;
+    padding: 15px;
+    width: 85%;
+    max-width: 400px;
+    box-shadow: 0 4px 10px rgba(0,0,0,0.1);
+  }
+  .color-box {
+    display: inline-block;
+    width: 50px;
+    height: 50px;
+    border-radius: 10px;
+    margin: 5px;
+    border: 1px solid #ccc;
+  }
+  .section-title {
+    margin-top: 10px;
+    color: #e88cb9;
+    font-weight: bold;
+  }
+</style>
+</head>
+<body>
+  <h1>🌸 Tone Kulit & Undertone Checker 🌸</h1>
+  <video id="video" autoplay playsinline></video><br>
+  <button id="capture">Ambil Gambar</button>
+  <canvas id="canvas" width="280" height="210" style="display:none;"></canvas>
+  <div class="results" id="results">
+    <p>Silakan arahkan kamera ke wajah dan klik "Ambil Gambar" 💕</p>
+  </div>
+
+<script>
+  const video = document.getElementById('video');
+  const canvas = document.getElementById('canvas');
+  const results = document.getElementById('results');
+  const ctx = canvas.getContext('2d');
+
+  // === Aktifkan Kamera (non-mirror) ===
+  navigator.mediaDevices.getUserMedia({ video: { facingMode: "user" } })
+    .then(stream => video.srcObject = stream)
+    .catch(() => alert("Izinkan akses kamera ya 💖"));
+
+  document.getElementById('capture').addEventListener('click', () => {
+    ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
+    const imgData = ctx.getImageData(0, 0, canvas.width, canvas.height);
+    let r = 0, g = 0, b = 0;
+    for (let i = 0; i < imgData.data.length; i += 4) {
+      r += imgData.data[i];
+      g += imgData.data[i + 1];
+      b += imgData.data[i + 2];
+    }
+    const total = imgData.data.length / 4;
+    r = Math.round(r / total);
+    g = Math.round(g / total);
+    b = Math.round(b / total);
+    const hex = rgbToHex(r, g, b);
+    const tone = getTone(r, g, b);
+
+    results.innerHTML = `
+      <div>
+        <p>💖 <b>Tone Kulit Kamu:</b> ${tone.name}</p>
+        <div class="color-box" style="background-color:${hex};"></div>
+        <p>Warna utama kulit: ${hex}</p>
+        <div class="section-title">✨ Warna yang Cocok:</div>
+        ${tone.match.map(c => `<div class='color-box' style='background:${c}' title='${c}'></div>`).join('')}
+        <div class="section-title">🚫 Hindari Warna Ini:</div>
+        ${tone.avoid.map(c => `<div class='color-box' style='background:${c}' title='${c}'></div>`).join('')}
+      </div>
+    `;
+  });
+
+  function rgbToHex(r,g,b){
+    return "#" + [r,g,b].map(x=>x.toString(16).padStart(2,'0')).join('');
+  }
+
+  // === Fungsi menentukan tone & undertone ===
+  function getTone(r, g, b) {
+    const brightness = (r + g + b) / 3;
+    const warmFactor = r - b; // makin besar, makin hangat
+
+    if (brightness > 190) {
+      return {
+        name: "Fair / Light",
+        match: ["#FADADD", "#FFE5B4", "#EAD7D1", "#FFF0F5", "#FFDAB9"],
+        avoid: ["#F5F5DC", "#DCDCDC", "#AAAAAA", "#E0FFFF", "#C0C0C0"]
+      };
+    } else if (warmFactor > 40) {
+      return {
+        name: "Warm Undertone 🌼",
+        match: ["#FFDAB9", "#F4A460", "#F5DEB3", "#D2B48C", "#FFE4B5"],
+        avoid: ["#ADD8E6", "#C0C0C0", "#00BFFF", "#E0FFFF", "#B0E0E6"]
+      };
+    } else if (brightness > 120) {
+      return {
+        name: "Medium / Neutral",
+        match: ["#F4A460", "#FFDAB9", "#E9967A", "#FFB6C1", "#FFE4B5"],
+        avoid: ["#00BFFF", "#C0C0C0", "#808080", "#ADD8E6", "#E0FFFF"]
+      };
+    } else {
+      return {
+        name: "Tan / Dark",
+        match: ["#DAA520", "#CD853F", "#8B4513", "#F0E68C", "#E6BE8A"],
+        avoid: ["#2F4F4F", "#708090", "#696969", "#4682B4", "#B0C4DE"]
+      };
+    }
+  }
+</script>
+</body>
+</html>
+
